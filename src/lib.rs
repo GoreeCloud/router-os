@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 pub mod journal;
+pub mod stateful;
 use std::{
     collections::{BTreeMap, BTreeSet},
     net::IpAddr,
