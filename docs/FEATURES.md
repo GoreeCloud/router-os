@@ -2,7 +2,7 @@
 
 
 ## Implemented development candidate
-See [Alpha.1](ALPHA1.md) for bounded offline configuration, stateless flow simulation, lab nftables preview and in-memory transaction model. All remaining capabilities below are planned; no production network engine or release.
+See [Alpha.1](ALPHA1.md) for bounded offline configuration, stateless flow simulation, lab nftables preview and in-memory transaction model. See [Alpha.2](ALPHA2.md) for offline persistent revision history, explicit recovery and eight isolated packet parity trials. All remaining capabilities below are planned; no production network engine or release.
 ## Network core
 IPv4/IPv6 dual-stack, static and BGP/OSPF/IS-IS/RIP/BFD routing, VRF/ECMP, VLAN/VXLAN/bridges, policy routing, PPPoE/DHCP/static/cellular WAN, multi-WAN balancing/failover and SD-WAN. Stateful zone/interface firewall, NAT/PAT/forwarding/reflection, aliases, scheduled/device rules, conflict detection, geo/reputation feeds, rate limits, application-aware policy where classification permits, IDS/IPS and DoS defense.
 ## Wireless and switching

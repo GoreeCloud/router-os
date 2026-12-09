@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+pub mod journal;
 use std::{
     collections::{BTreeMap, BTreeSet},
     net::IpAddr,
