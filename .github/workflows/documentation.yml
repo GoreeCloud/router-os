@@ -20,5 +20,6 @@ jobs:
           assert '(LICENSE)' in Path('README.md').read_text()
           assert 'development candidate' in Path('README.md').read_text()
           assert Path('docs/ALPHA1.md').is_file()
+          assert Path('docs/ALPHA2.md').is_file()
           assert 'GNU AFFERO GENERAL PUBLIC LICENSE' in Path('LICENSE').read_text()
           PY

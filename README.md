@@ -6,9 +6,9 @@ A planned native, open-source Linux router operating system and unified network 
 
 I am building an independently self-hostable network OS for x86-64 and qualified ARM64 hardware, with a first-party management plane, premium web console, native clients, and safe transactional network configuration. Core routing will not require cloud access, subscriptions or AI.
 
-**Status:** Isolated Alpha.1 development candidate. No bootable image, production networking engine, supported hardware list or release exists yet.
+**Status:** Isolated Alpha.2 development candidate. No bootable image, production networking engine, supported hardware list or release exists yet.
 
-The [Alpha.1 foundation](docs/ALPHA1.md) provides an offline Rust CLI, policy simulation, nftables lab preview and in-memory transaction model.
+The [Alpha.1 foundation](docs/ALPHA1.md) provides an offline Rust CLI, policy simulation, nftables lab preview and in-memory transaction model. [Alpha.2](docs/ALPHA2.md) adds an offline revision journal and real isolated dual-stack packet parity tests.
 
 - [Roadmap](docs/ROADMAP.md)
 - [Features](docs/FEATURES.md)

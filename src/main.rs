@@ -5,7 +5,7 @@ use std::{
     io::{Read, Write},
     process::ExitCode,
 };
-fn read(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
+fn read_text(path: &str) -> Result<String, Box<dyn std::error::Error>> {
     if !std::fs::symlink_metadata(path)?.file_type().is_file() {
         return Err("configuration must be a regular file, not a symlink or special file".into());
     }
@@ -15,7 +15,20 @@ fn read(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
     }
     let mut b = Vec::new();
     f.take((MAX_INPUT + 1) as u64).read_to_end(&mut b)?;
-    Ok(Config::parse(std::str::from_utf8(&b)?)?)
+    if b.len() > MAX_INPUT {
+        return Err("configuration too large".into());
+    }
+    Ok(String::from_utf8(b)?)
+}
+fn read(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
+    Ok(Config::parse(&read_text(path)?)?)
+}
+fn report(s: gc_router::journal::Snapshot) {
+    println!(
+        "revision={} pending={} (offline journal only)",
+        s.revision,
+        s.pending.is_some()
+    );
 }
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args_os()
@@ -28,7 +41,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ["config","plan",base,candidate]=>{let a=read(base)?;let b=read(candidate)?;println!("{:#?}",diff(&a,&b));println!("Offline diff only; no approval or live apply")},
         ["firewall","simulate",file,src,dst,proto,port]=>{let d=read(file)?.simulate(src.parse()?,dst.parse()?,proto.parse()?,port.parse()?);println!("{}: {} (offline model)",d.action,d.reason)},
         ["firewall","preview",file]=>std::io::stdout().lock().write_all(read(file)?.nft_preview()?.as_bytes())?,
-        _=>return Err("usage: gc-router version | config validate FILE | config plan BASE CANDIDATE | firewall simulate FILE SRC DST tcp|udp PORT | firewall preview FILE".into())
+        ["journal","init",dir,file]=>report(gc_router::journal::init(std::path::Path::new(dir),&read_text(file)?)?),
+        ["journal","status",dir]=>report(gc_router::journal::load(std::path::Path::new(dir))?),
+        ["journal","stage",dir,revision,file]=>report(gc_router::journal::stage(std::path::Path::new(dir),revision.parse()?,&read_text(file)?)?),
+        ["journal","confirm",dir,revision,"--offline-confirm"]=>report(gc_router::journal::finish(std::path::Path::new(dir),revision.parse()?,true)?),
+        ["journal","simulate",dir,src,dst,proto,port]=>{let s=gc_router::journal::load(std::path::Path::new(dir))?;let d=s.committed.simulate(src.parse()?,dst.parse()?,proto.parse()?,port.parse()?);println!("{}: {} (committed offline journal revision {})",d.action,d.reason,s.revision)},
+        ["journal","recover",dir,revision]=>report(gc_router::journal::finish(std::path::Path::new(dir),revision.parse()?,false)?),
+        _=>return Err("usage: gc-router version | config validate FILE | config plan BASE CANDIDATE | firewall simulate FILE SRC DST tcp|udp PORT | firewall preview FILE | journal init DIR FILE | journal status DIR | journal stage DIR REV FILE | journal confirm DIR REV --offline-confirm | journal recover DIR REV | journal simulate DIR SRC DST tcp|udp PORT".into())
     }
     Ok(())
 }
