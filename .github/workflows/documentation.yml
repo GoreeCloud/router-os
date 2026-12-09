@@ -1,0 +1,23 @@
+name: Documentation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify planning baseline
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ['README.md','LICENSE','docs/ROADMAP.md','docs/FEATURES.md','docs/OBJECTIVES.md']:
+              p=Path(name)
+              assert p.is_file() and p.read_text().strip(), name
+          assert '(LICENSE)' in Path('README.md').read_text()
+          assert 'Planning only' in Path('README.md').read_text()
+          assert 'GNU AFFERO GENERAL PUBLIC LICENSE' in Path('LICENSE').read_text()
+          PY
