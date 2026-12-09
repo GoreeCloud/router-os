@@ -18,6 +18,7 @@ jobs:
               p=Path(name)
               assert p.is_file() and p.read_text().strip(), name
           assert '(LICENSE)' in Path('README.md').read_text()
-          assert 'Planning only' in Path('README.md').read_text()
+          assert 'development candidate' in Path('README.md').read_text()
+          assert Path('docs/ALPHA1.md').is_file()
           assert 'GNU AFFERO GENERAL PUBLIC LICENSE' in Path('LICENSE').read_text()
           PY
