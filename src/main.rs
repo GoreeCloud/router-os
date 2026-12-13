@@ -39,6 +39,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ["version"]|["--version"]=>println!("gc-router {} (offline development foundation)",env!("CARGO_PKG_VERSION")),
         ["config","validate",file]=>{let(z,s,r)=read(file)?.counts();println!("valid: {z} zones, {s} subnets, {r} rules; offline only")},
         ["config","plan",base,candidate]=>{let a=read(base)?;let b=read(candidate)?;println!("{:#?}",diff(&a,&b));println!("Offline diff only; no approval or live apply")},
+        ["firewall","compare",base,candidate,src,dst,proto,port]=>{
+            let src=src.parse()?;let dst=dst.parse()?;let proto=proto.parse()?;let port=port.parse()?;
+            let before=read(base)?.simulate(src,dst,proto,port);
+            let after=read(candidate)?.simulate(src,dst,proto,port);
+            let change=match (before.action,after.action) {
+                (gc_router::Action::Deny,gc_router::Action::Allow)=>"newly-allowed",
+                (gc_router::Action::Allow,gc_router::Action::Deny)=>"newly-denied",
+                _ if before.reason!=after.reason=>"reason-changed",
+                _=>"unchanged",
+            };
+            println!("before: {}: {}",before.action,before.reason);
+            println!("after: {}: {}",after.action,after.reason);
+            println!("impact: {change} (single offline stateless flow; not an apply or full policy proof)");
+        },
         ["firewall","simulate",file,src,dst,proto,port]=>{let d=read(file)?.simulate(src.parse()?,dst.parse()?,proto.parse()?,port.parse()?);println!("{}: {} (offline model)",d.action,d.reason)},
         ["firewall","stateful-preview",file,bindings]=>{let c=read(file)?;let b=gc_router::stateful::BoundPolicy::parse(&c,&read_text(bindings)?)?;std::io::stdout().lock().write_all(b.preview()?.as_bytes())?},
         ["firewall","simulate-new",file,bindings,ingress,egress,src,dst,proto,port]=>{let c=read(file)?;let b=gc_router::stateful::BoundPolicy::parse(&c,&read_text(bindings)?)?;let d=b.simulate_new(ingress,egress,src.parse()?,dst.parse()?,proto.parse()?,port.parse()?);println!("{}: {} (new-flow model only)",d.action,d.reason)},
@@ -49,7 +63,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ["journal","confirm",dir,revision,"--offline-confirm"]=>report(gc_router::journal::finish(std::path::Path::new(dir),revision.parse()?,true)?),
         ["journal","simulate",dir,src,dst,proto,port]=>{let s=gc_router::journal::load(std::path::Path::new(dir))?;let d=s.committed.simulate(src.parse()?,dst.parse()?,proto.parse()?,port.parse()?);println!("{}: {} (committed offline journal revision {})",d.action,d.reason,s.revision)},
         ["journal","recover",dir,revision]=>report(gc_router::journal::finish(std::path::Path::new(dir),revision.parse()?,false)?),
-        _=>return Err("usage: gc-router version | config validate FILE | config plan BASE CANDIDATE | firewall simulate FILE SRC DST tcp|udp PORT | firewall preview FILE | firewall stateful-preview FILE BINDINGS | firewall simulate-new FILE BINDINGS IN OUT SRC DST tcp|udp PORT | journal init DIR FILE | journal status DIR | journal stage DIR REV FILE | journal confirm DIR REV --offline-confirm | journal recover DIR REV | journal simulate DIR SRC DST tcp|udp PORT".into())
+        _=>return Err("usage: gc-router version | config validate FILE | config plan BASE CANDIDATE | firewall simulate FILE SRC DST tcp|udp PORT | firewall compare BASE CANDIDATE SRC DST tcp|udp PORT | firewall preview FILE | firewall stateful-preview FILE BINDINGS | firewall simulate-new FILE BINDINGS IN OUT SRC DST tcp|udp PORT | journal init DIR FILE | journal status DIR | journal stage DIR REV FILE | journal confirm DIR REV --offline-confirm | journal recover DIR REV | journal simulate DIR SRC DST tcp|udp PORT".into())
     }
     Ok(())
 }

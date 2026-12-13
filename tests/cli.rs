@@ -79,3 +79,83 @@ fn rejects_invalid_utf8_and_oversize() {
     fs::remove_file(&f).unwrap();
     fs::remove_dir(&dir).unwrap();
 }
+
+#[test]
+fn compares_offline_policy_impact() {
+    for (base, candidate, port, impact) in [
+        (
+            "examples/lab.conf",
+            "examples/stateful.conf",
+            "443",
+            "newly-denied",
+        ),
+        (
+            "examples/stateful.conf",
+            "examples/lab.conf",
+            "443",
+            "newly-allowed",
+        ),
+        ("examples/lab.conf", "examples/lab.conf", "443", "unchanged"),
+        (
+            "examples/lab.conf",
+            "examples/stateful.conf",
+            "4431",
+            "unchanged",
+        ),
+    ] {
+        let out = cli()
+            .args([
+                "firewall",
+                "compare",
+                base,
+                candidate,
+                "192.0.2.1",
+                "198.51.100.1",
+                "tcp",
+                port,
+            ])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let report = String::from_utf8(out.stdout).unwrap();
+        assert!(report.contains(&format!("impact: {impact} ")), "{report}");
+        assert!(report.contains("single offline stateless flow"));
+    }
+    let invalid = cli()
+        .args([
+            "firewall",
+            "compare",
+            "examples/lab.conf",
+            "/dev/null",
+            "192.0.2.1",
+            "198.51.100.1",
+            "tcp",
+            "443",
+        ])
+        .output()
+        .unwrap();
+    assert!(!invalid.status.success());
+    assert!(invalid.stdout.is_empty());
+}
+
+#[test]
+fn compares_ipv6_reason_change_without_verdict_change() {
+    let out = cli()
+        .args([
+            "firewall",
+            "compare",
+            "examples/lab.conf",
+            "examples/stateful.conf",
+            "2001:db8:1::1",
+            "2001:db8:3::1",
+            "tcp",
+            "80",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let report = String::from_utf8(out.stdout).unwrap();
+    assert!(report.contains("before: deny: default-deny"));
+    assert!(report.contains("after: deny: unclassified-address"));
+    assert!(report.contains("impact: reason-changed"));
+}
