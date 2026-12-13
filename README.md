@@ -10,6 +10,8 @@ I am building an independently self-hostable network OS for x86-64 and qualified
 
 The [Alpha.1 foundation](docs/ALPHA1.md) provides an offline Rust CLI, policy simulation, nftables lab preview and in-memory transaction model. [Alpha.2](docs/ALPHA2.md) adds an offline revision journal and real isolated dual-stack packet parity tests. [Alpha.3](docs/ALPHA3.md) adds interface-bound stateful TCP/UDP lab rules, source-prefix checks and rule counters.
 
+The offline policy impact comparison command evaluates one hypothetical TCP/UDP flow against two validated configurations: `gc-router firewall compare BASE CANDIDATE SRC DST tcp|udp PORT`. It reports both verdicts and reasons and distinguishes newly allowed, newly denied, changed reasons, and unchanged outcomes. It is not a live packet trace, exhaustive equivalence proof, or authorization to apply.
+
 - [Roadmap](docs/ROADMAP.md)
 - [Features](docs/FEATURES.md)
 - [Objectives](docs/OBJECTIVES.md)
